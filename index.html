@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Sensor Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; text-align: center; padding-top: 50px; }
+        .container { display: flex; justify-content: center; gap: 20px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); width: 220px; }
+        .value { font-size: 2.5em; font-weight: bold; color: #2c3e50; margin: 10px 0; }
+        .label { color: #7f8c8d; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; }
+        #status { margin-bottom: 20px; font-weight: bold; }
+        .online { color: #27ae60; } .offline { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <h1>Live Environment Monitor</h1>
+    <div id="status" class="offline">Broker: Disconnected</div>
+
+    <div class="container">
+        <div class="card">
+            <div class="label">Temperature</div>
+            <div id="temp" class="value">--</div>
+            <div class="label">° Celsius</div>
+        </div>
+        <div class="card">
+            <div class="label">Humidity</div>
+            <div id="humi" class="value">--</div>
+            <div class="label">% Relative</div>
+        </div>
+    </div>
+
+    <script>
+        const BROKER = "broker.hivemq.com";
+        const PORT = 8000; // WebSocket Port
+        const CLIENT_ID = "web_client_" + Math.random().toString(16).substr(2, 8);
+        
+        // TOPICS - MUST MATCH ESP8266
+        const TEMP_TOPIC = "startup_iot/room/temp";
+        const HUMI_TOPIC = "startup_iot/room/humi";
+
+        const client = new Paho.MQTT.Client(BROKER, PORT, CLIENT_ID);
+
+        client.onConnectionLost = (resp) => {
+            document.getElementById("status").innerHTML = "Broker: Disconnected";
+            document.getElementById("status").className = "offline";
+        };
+
+        client.onMessageArrived = (msg) => {
+            if (msg.destinationName === TEMP_TOPIC) {
+                document.getElementById("temp").innerText = msg.payloadString;
+            } else if (msg.destinationName === HUMI_TOPIC) {
+                document.getElementById("humi").innerText = msg.payloadString;
+            }
+        };
+
+        client.connect({
+            onSuccess: () => {
+                document.getElementById("status").innerHTML = "Broker: Connected";
+                document.getElementById("status").className = "online";
+                client.subscribe(TEMP_TOPIC);
+                client.subscribe(HUMI_TOPIC);
+            }
+        });
+    </script>
+</body>
+</html>
